@@ -26,7 +26,7 @@ header{padding:calc(18px + env(safe-area-inset-top)) 4px 4px}
 h1{font-size:30px;font-weight:900;margin:0;line-height:1.1}
 .banner{display:none;background:#e9f7f3;color:#0b5e50;border-radius:14px;padding:10px 14px;margin-top:10px;font-weight:800;font-size:15px}
 
-.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 10px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0 10px}
 .st{background:var(--card);border-radius:18px;padding:12px}
 .st b{display:block;font-size:30px;font-weight:900;line-height:1}
 .st span{display:block;color:var(--mut);font-size:13px;font-weight:800;margin-top:4px;line-height:1.25}
@@ -126,12 +126,12 @@ function okul(x){var t=x.getTime();for(var j=0;j<OK.length;j++){var o=OK[j];if(t
 // Haftaların sabit bilgileri
 var WK=[];
 for(var k=0;k<W;k++){
- var wd=0,us={},ok={},okDays=0,first=null,last=null;
- for(var d=0;d<7;d++){var x=day(k,d);if(!inY(x))continue;if(!first)first=x;last=x;
+ var wd=0,cd=0,us={},ok={},okDays=0,first=null,last=null;
+ for(var d=0;d<7;d++){var x=day(k,d);if(!inY(x))continue;cd++;if(!first)first=x;last=x;
   var w=x.getDay(),h=US[key(x)],o=okul(x);
   if(w>0&&w<6&&!h)wd++;if(h)us[h]=1;
   if(o&&w>0&&w<6){ok[o]=1;okDays++}}
- var mid=day(k,3);WK.push({k:k,wd:wd,us:Object.keys(us),ok:Object.keys(ok),okDays:okDays,first:first,last:last,mon:inY(mid)?mid.getMonth():(k===0?0:11)});
+ var mid=day(k,3);WK.push({k:k,wd:wd,cd:cd,us:Object.keys(us),ok:Object.keys(ok),okDays:okDays,first:first,last:last,mon:inY(mid)?mid.getMonth():(k===0?0:11)});
 }
 function rng(w){var a=w.first,b=w.last;return a.getMonth()===b.getMonth()?a.getDate()+'–'+b.getDate()+' '+AYK[a.getMonth()]:a.getDate()+' '+AYK[a.getMonth()]+' – '+b.getDate()+' '+AYK[b.getMonth()]}
 
@@ -161,12 +161,13 @@ if(fromLink){$('banner').style.display='block';save()}
 function col(t){return 'var(--'+t+')'}
 
 function stats(){
- var tr=0,iz=0,fam=0;
- WK.forEach(function(w,k){var t=plan[k];if(t==='T')tr+=w.wd;if(t==='I')iz+=w.wd;if(t==='A'||t==='F')fam++});
+ var tr=0,iz=0,fam=0,sep=0;
+ WK.forEach(function(w,k){var t=plan[k];if(t==='T')tr+=w.wd;if(t==='I')iz+=w.wd;if(t==='A'||t==='F')fam+=w.cd;if(t==='G')sep+=w.cd});
  var ok=tr===GOAL,msg=ok?'= 26 hafta':(tr>GOAL?(tr-GOAL)+' fazla':(GOAL-tr)+' eksik');
  $('stats').innerHTML=
  '<div class="st"><b class="'+(ok?'ok':'no')+'">'+tr+'</b><span>iş günü Türkiye\'de ('+msg+')</span></div>'+
- '<div class="st"><b style="color:var(--A)">'+fam+'</b><span>hafta ailece yurt dışında</span></div>'+
+ '<div class="st"><b style="color:var(--A)">'+fam+'</b><span>gün ailece yurt dışında</span></div>'+
+ '<div class="st"><b style="color:var(--G)">'+sep+'</b><span>gün ayrı (yalnız görevde)</span></div>'+
  '<div class="st"><b class="'+(iz===IZIN?'':'no')+'" style="'+(iz===IZIN?'color:var(--I)':'')+'">'+iz+'</b><span>izin günü (hak '+IZIN+(iz<IZIN?', '+(IZIN-iz)+' kaldı':'')+')</span></div>';
 }
 var DUR={'Yılbaşı':'Cuma','Sömestr':'25 Oca – 5 Şub','Ramazan Bayramı + ara tatil':'8–12 Mar','23 Nisan':'Cuma','Kurban Bayramı':'17–19 May',
