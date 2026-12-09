@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f4f1ec">
-<title>Aile Takvimi 2027</title>
-<meta property="og:title" content="Aile Takvimi 2027">
+<title>Aile Takvimi 2027–2029</title>
+<meta property="og:title" content="Aile Takvimi 2027–2029">
 <meta property="og:description" content="Hafta hafta Türkiye, ABD ve görev planımız. Bak, değiştir, geri gönder.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
@@ -24,6 +24,10 @@ html{scroll-behavior:smooth;scroll-padding-top:90px}
 
 header{padding:calc(18px + env(safe-area-inset-top)) 4px 4px}
 h1{font-size:30px;font-weight:900;margin:0;line-height:1.1}
+.years{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:var(--card);border-radius:16px;padding:4px;margin-top:12px}
+.years button{min-height:44px;border-radius:12px;font-weight:900;font-size:17px;color:var(--mut)}
+.years button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.bn{background:none;text-decoration:underline;font-weight:800;color:inherit;margin-left:6px}
 .banner{display:none;background:#e9f7f3;color:#0b5e50;border-radius:14px;padding:10px 14px;margin-top:10px;font-weight:800;font-size:15px}
 
 .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0 10px}
@@ -64,7 +68,9 @@ h1{font-size:30px;font-weight:900;margin:0;line-height:1.1}
 
 .bar{position:fixed;left:0;right:0;bottom:0;z-index:7;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 30%)}
 .bar .in{max-width:600px;margin:0 auto;display:flex;gap:8px}
-.wa{flex:1;min-height:56px;border-radius:18px;background:#25d366;color:#08301a;font-weight:900;font-size:17px}
+.wa{flex:1.3;min-height:56px;border-radius:18px;background:#25d366;color:#08301a;font-weight:900;font-size:16px}
+.sv{flex:1;min-height:56px;border-radius:18px;background:var(--card);font-weight:900;font-size:16px;color:var(--mut)}
+.sv.dirty{background:var(--ink);color:var(--bg)}
 .cp{min-height:56px;padding:0 16px;border-radius:18px;background:var(--card);font-weight:800;font-size:14px}
 .toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:800;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:8}
 .toast.on{opacity:1}
@@ -73,8 +79,9 @@ h1{font-size:30px;font-weight:900;margin:0;line-height:1.1}
 <body>
 <div class="app">
  <header>
-  <h1>Aile Takvimi 2027</h1>
-  <div class="banner" id="banner">WhatsApp'tan gelen plan açıldı.</div>
+  <h1>Aile Takvimi</h1>
+  <div class="years" role="tablist" id="years"><button role="tab" data-y="2027">2027</button><button role="tab" data-y="2028">2028</button><button role="tab" data-y="2029">2029</button></div>
+  <div class="banner" id="banner">WhatsApp'tan gelen plan açıldı.<button class="bn" id="mine" hidden>Kendi kayıtlı planıma dön</button></div>
  </header>
 
  <section class="stats" id="stats"></section>
@@ -90,13 +97,13 @@ h1{font-size:30px;font-weight:900;margin:0;line-height:1.1}
  <p class="hint">Bir güne dokun, o haftanın tamamını değiştir. Soluk günler hafta sonu veya şirket tatili.</p>
  <div class="year" id="year"></div>
 
- <div class="foot"><button id="undo">Geri al</button><button id="reset">İlk plana dön</button></div>
- <p class="note">Şirket tatilleri 2027 ABD listesinden (7 gün). İzin hakkı 20 + 3 floating = 23 gün. Okul tatilleri MEB 2026–27 takviminden; Eylül açılışı ve Kasım ara tatili tahmini.</p>
+ <div class="foot"><button id="undo">Geri al</button><button id="reset">İlk plana dön</button><button id="cp">Linki kopyala</button></div>
+ <p class="note" id="note"></p>
 </div>
 
 <div class="bar"><div class="in">
+ <button class="sv" id="sv">Kaydedildi</button>
  <button class="wa" id="wa">WhatsApp'ta gönder</button>
- <button class="cp" id="cp">Linki kopyala</button>
 </div></div>
 <div class="toast" id="toast"></div>
 <div class="sheet" id="sheet" role="dialog" aria-label="Haftayı değiştir"><div class="in">
@@ -106,107 +113,144 @@ h1{font-size:30px;font-weight:900;margin:0;line-height:1.1}
 
 <script>
 (function(){
-var Y=2027,W=53,GOAL=130,IZIN=23;
+var YEARS=[2027,2028,2029],GOAL=130,IZIN=23;
 var NAME={T:'Türkiye',I:'İzin',A:'ABD',F:'Görev (ailece)',G:'Görev (yalnız)'};
 var ORDER=['T','I','A','F','G'];
 var AY=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
 var AYK=['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'];
-var START=new Date(2026,11,28); // 28 Aralık 2026 Pazartesi
-function day(k,d){return new Date(2026,11,28+k*7+d)}
+var GN=['Pt','Sa','Ça','Pe','Cu','Ct','Pz'];
+
+// Şirket (ABD) tatilleri. 2027 şirket listesi; 2028–29 aynı kurallarla tahmini.
+var US={
+2027:{'1-1':'New Year','5-31':'Memorial Day','7-5':'Independence Day','9-6':'Labor Day','11-25':'Thanksgiving','11-26':'Thanksgiving','12-24':'Christmas Eve'},
+2028:{'5-29':'Memorial Day','7-4':'Independence Day','9-4':'Labor Day','11-23':'Thanksgiving','11-24':'Thanksgiving','12-22':'Christmas Eve'},
+2029:{'1-1':'New Year','5-28':'Memorial Day','7-4':'Independence Day','9-3':'Labor Day','11-22':'Thanksgiving','11-23':'Thanksgiving','12-24':'Christmas Eve'}};
+// Okul tatilleri: [ay,gün,ay,gün,sebep]; DUR: okul günleri olarak tarih aralığı
+var OK={
+2027:[[1,1,1,3,'Yılbaşı'],[1,23,2,7,'Sömestr'],[3,6,3,14,'Ramazan Bayramı + ara tatil'],[4,23,4,25,'23 Nisan'],[5,15,5,19,'Kurban Bayramı'],[6,26,9,12,'Yaz tatili'],[10,28,10,31,'Cumhuriyet Bayramı'],[11,13,11,21,'1. dönem ara tatili']],
+2028:[[1,1,1,2,'Yılbaşı'],[1,22,2,6,'Sömestr'],[2,26,2,28,'Ramazan Bayramı'],[4,1,4,9,'2. dönem ara tatili'],[5,4,5,8,'Kurban Bayramı'],[5,19,5,19,'19 Mayıs'],[6,24,9,10,'Yaz tatili'],[11,11,11,19,'1. dönem ara tatili']],
+2029:[[1,1,1,1,'Yılbaşı'],[1,20,2,4,'Sömestr'],[2,13,2,16,'Ramazan Bayramı'],[3,31,4,8,'2. dönem ara tatili'],[4,23,4,27,'23 Nisan + Kurban Bayramı'],[6,23,9,9,'Yaz tatili'],[10,29,10,29,'Cumhuriyet Bayramı'],[11,10,11,18,'1. dönem ara tatili']]};
+var DUR={
+2027:{'Yılbaşı':'Cuma','Sömestr':'25 Oca – 5 Şub','Ramazan Bayramı + ara tatil':'8–12 Mar','23 Nisan':'Cuma','Kurban Bayramı':'17–19 May','Yaz tatili':'28 Haz – 10 Eyl','Cumhuriyet Bayramı':'28–29 Eki','1. dönem ara tatili':'15–19 Kas, tahmini'},
+2028:{'Sömestr':'24 Oca – 4 Şub','Ramazan Bayramı':'28 Şub','2. dönem ara tatili':'3–7 Nis','Kurban Bayramı':'4–8 May','19 Mayıs':'Cuma','Yaz tatili':'26 Haz – 8 Eyl','1. dönem ara tatili':'13–17 Kas'},
+2029:{'Yılbaşı':'Pazartesi','Sömestr':'22 Oca – 2 Şub','Ramazan Bayramı':'13–16 Şub','2. dönem ara tatili':'2–6 Nis','23 Nisan + Kurban Bayramı':'23–27 Nis','Yaz tatili':'25 Haz – 7 Eyl','Cumhuriyet Bayramı':'Pazartesi','1. dönem ara tatili':'12–16 Kas'}};
+var NOTE={
+2027:'Şirket tatilleri 2027 ABD listesinden (7 gün). İzin hakkı 20 + 3 floating = 23 gün. Okul tatilleri MEB 2026–27 takviminden; Kasım ara tatili tahmini.',
+2028:'2028 tahmini: şirket tatilleri 2027 listesinin kurallarıyla (yılbaşı cumartesiye denk geliyor), bayramlar ve okul tatilleri henüz açıklanmadı. İzin hakkı 23 gün. Açıklanınca güncellenmeli.',
+2029:'2029 tahmini: şirket tatilleri 2027 listesinin kurallarıyla, bayramlar ve okul tatilleri henüz açıklanmadı. İzin hakkı 23 gün. Açıklanınca güncellenmeli.'};
+
 function key(x){return (x.getMonth()+1)+'-'+x.getDate()}
-function inY(x){return x.getFullYear()===Y}
-
-// Şirket (ABD) tatilleri 2027
-var US={'1-1':'New Year','5-31':'Memorial Day','7-5':'Independence Day','9-6':'Labor Day','11-25':'Thanksgiving','11-26':'Thanksgiving','12-24':'Christmas Eve'};
-// Okul tatilleri ve sebepleri
-var OK=[[1,1,1,3,'Yılbaşı'],[1,23,2,7,'Sömestr'],[3,6,3,14,'Ramazan Bayramı + ara tatil'],[4,23,4,25,'23 Nisan'],[5,15,5,19,'Kurban Bayramı'],
-[6,26,9,12,'Yaz tatili'],[10,28,10,31,'Cumhuriyet Bayramı'],[11,13,11,21,'Ara tatil (tahmini)']];
-function okul(x){var t=x.getTime();for(var j=0;j<OK.length;j++){var o=OK[j];if(t>=new Date(Y,o[0]-1,o[1]).getTime()&&t<=new Date(Y,o[2]-1,o[3]).getTime())return o[4]}return ''}
-
-// Haftaların sabit bilgileri
-var WK=[];
-for(var k=0;k<W;k++){
- var wd=0,cd=0,us={},ok={},okDays=0,first=null,last=null;
- for(var d=0;d<7;d++){var x=day(k,d);if(!inY(x))continue;cd++;if(!first)first=x;last=x;
-  var w=x.getDay(),h=US[key(x)],o=okul(x);
-  if(w>0&&w<6&&!h)wd++;if(h)us[h]=1;
-  if(o&&w>0&&w<6){ok[o]=1;okDays++}}
- var mid=day(k,3);WK.push({k:k,wd:wd,cd:cd,us:Object.keys(us),ok:Object.keys(ok),okDays:okDays,first:first,last:last,mon:inY(mid)?mid.getMonth():(k===0?0:11)});
+// Yıl bilgisi: haftalar Pazartesi başlar
+var INFO={};
+function info(Y){
+ if(INFO[Y])return INFO[Y];
+ var j1=new Date(Y,0,1),off=(j1.getDay()+6)%7,st=new Date(Y,0,1-off),us=US[Y],WK=[];
+ function okul(x){var t=x.getTime();for(var j=0;j<OK[Y].length;j++){var o=OK[Y][j];if(t>=new Date(Y,o[0]-1,o[1]).getTime()&&t<=new Date(Y,o[2]-1,o[3]).getTime())return o[4]}return ''}
+ for(var k=0;;k++){
+  var a=new Date(Y,0,1-off+7*k);if(a.getFullYear()>Y)break;
+  var wd=0,cd=0,uh={},ok={},first=null,last=null;
+  for(var d=0;d<7;d++){var x=new Date(Y,0,1-off+7*k+d);if(x.getFullYear()!==Y)continue;cd++;if(!first)first=x;last=x;
+   var w=x.getDay(),h=us[key(x)],o=okul(x);if(w>0&&w<6&&!h)wd++;if(h)uh[h]=1;if(o&&w>0&&w<6)ok[o]=1}
+  WK.push({wd:wd,cd:cd,us:Object.keys(uh),ok:Object.keys(ok),first:first,last:last});
+ }
+ return INFO[Y]={st:st,WK:WK,okul:okul};
 }
 function rng(w){var a=w.first,b=w.last;return a.getMonth()===b.getMonth()?a.getDate()+'–'+b.getDate()+' '+AYK[a.getMonth()]:a.getDate()+' '+AYK[a.getMonth()]+' – '+b.getDate()+' '+AYK[b.getMonth()]}
 
-function def(){
- var p=new Array(W).fill('T');
- function s(t,a,b){for(var i=a;i<=b;i++)p[i]=t}
- s('G',0,2);s('I',4,4);s('F',10,10);s('F',16,16);s('I',20,20);s('I',26,26);
- s('A',27,31);s('G',32,33);s('I',34,34);s('F',43,43);s('G',44,45);s('A',46,52);
- return p;
+function mk(n,r){var p=new Array(n).fill('T');r.forEach(function(x){for(var i=x[1];i<=x[2];i++)p[i]=x[0]});return p}
+function def(Y){
+ var n=info(Y).WK.length;
+ if(Y===2027)return mk(n,[['G',0,2],['I',4,4],['F',10,10],['F',16,16],['I',20,20],['I',26,26],['A',27,31],['G',32,33],['I',34,34],['F',43,43],['G',44,45],['A',46,52]]);
+ if(Y===2028)return mk(n,[['G',1,2],['F',4,5],['I',9,9],['F',14,14],['I',18,18],['I',22,22],['I',26,26],['A',27,31],['G',32,33],['I',36,36],['F',43,43],['G',45,45],['A',46,52]]);
+ return mk(n,[['G',0,1],['F',3,4],['I',6,6],['F',13,13],['I',16,16],['I',21,21],['A',25,30],['G',31,31],['I',33,33],['I',35,35],['F',43,43],['G',44,44],['A',45,52]]);
 }
 function enc(p){var s='',c=p[0],n=0;for(var i=0;i<=p.length;i++){if(i<p.length&&p[i]===c)n++;else{s+=c+n;c=p[i];n=1}}return s}
-function decRaw(s){var p=[],m,re=/([TIAFG])(\d+)/g;while((m=re.exec(s))){for(var k=0;k<+m[2];k++)p.push(m[1])}return p}
-// eski gün bazlı linkleri haftaya çevir (haftanın en çok iş günü olan türü)
-function fromDays(d){var p=[];for(var k=0;k<W;k++){var c={},best='T',bn=-1;
- for(var j=0;j<7;j++){var x=day(k,j);if(!inY(x))continue;var i=Math.round((x-new Date(Y,0,1))/864e5),w=x.getDay();var t=d[i];c[t]=(c[t]||0)+(w>0&&w<6?2:1)}
- for(var t in c)if(c[t]>bn){bn=c[t];best=t}p.push(best)}return p}
+function dec(s){var p=[],m,re=/([TIAFG])(\d+)/g;while((m=re.exec(s||''))){for(var k=0;k<+m[2];k++)p.push(m[1])}return p}
+function valid(Y,p){return p&&p.length===info(Y).WK.length}
+// eski gün bazlı 2027 linkini haftalara çevir
+function fromDays(d){var I=info(2027),p=[];I.WK.forEach(function(w,k){var c={},best='T',bn=-1;
+ for(var j=0;j<7;j++){var x=new Date(2027,0,1-4+7*k+j);if(x.getFullYear()!==2027)continue;var i=Math.round((x-new Date(2027,0,1))/864e5),wd=x.getDay();c[d[i]]=(c[d[i]]||0)+(wd>0&&wd<6?2:1)}
+ for(var t in c)if(c[t]>bn){bn=c[t];best=t}p.push(best)});return p}
 
-var plan=null,fromLink=false,m;
-if((m=location.hash.match(/w=([A-Z0-9]+)/))){var r=decRaw(m[1]);if(r.length===W){plan=r;fromLink=true}}
-else if((m=location.hash.match(/p=([A-Z0-9]+)/))){var r2=decRaw(m[1]);if(r2.length===365){plan=fromDays(r2);fromLink=true}}
-if(!plan){try{var r3=decRaw(localStorage.getItem('aile2027w')||'');if(r3.length===W)plan=r3}catch(e){}}
-if(!plan)plan=def();
-var hist=[],open=-1;
-function save(){try{localStorage.setItem('aile2027w',enc(plan))}catch(e){}}
+function allEnc(P){return YEARS.map(function(Y){return enc(P[Y])}).join('_')}
+function parseHash(h){var m,P=null;
+ if((m=h.match(/y=([A-Z0-9_]+)/))){var parts=m[1].split('_');P={};YEARS.forEach(function(Y,i){var p=dec(parts[i]);P[Y]=valid(Y,p)?p:def(Y)})}
+ else if((m=h.match(/w=([A-Z0-9]+)/))){var p=dec(m[1]);if(valid(2027,p)){P={2027:p}}}
+ else if((m=h.match(/p=([A-Z0-9]+)/))){var d=dec(m[1]);if(d.length===365)P={2027:fromDays(d)}}
+ return P}
+function loadLocal(){try{var o=JSON.parse(localStorage.getItem('aileplan')||'null');if(o){var P={};YEARS.forEach(function(Y){var p=dec(o[Y]);if(valid(Y,p))P[Y]=p});return P}
+ var w=dec(localStorage.getItem('aile2027w'));if(valid(2027,w))return {2027:w}}catch(e){}return null}
+function fill(P){P=P||{};YEARS.forEach(function(Y){if(!valid(Y,P[Y]))P[Y]=def(Y)});return P}
+
 var $=function(id){return document.getElementById(id)};
-if(fromLink){$('banner').style.display='block';save()}
+var local=loadLocal(),fromLink=parseHash(location.hash),lastHash=null;
+try{lastHash=localStorage.getItem('aileHash')}catch(e){}
+var P,dirty=false,cur=fromLink;
+if(fromLink&&location.hash!==lastHash){P=fill(fromLink);$('banner').style.display='block';if(local)$('mine').hidden=false;dirty=true}
+else P=fill(local||fromLink);
+var Y=2027,open=-1,hist=[];
+try{var ly=+localStorage.getItem('aileYil');if(YEARS.indexOf(ly)>=0)Y=ly}catch(e){}
+
+function saveAll(){
+ var h='#y='+allEnc(P);
+ try{var o={};YEARS.forEach(function(y){o[y]=enc(P[y])});localStorage.setItem('aileplan',JSON.stringify(o));localStorage.setItem('aileHash',h)}catch(e){}
+ try{history.replaceState(null,'',h)}catch(e){}
+ dirty=false;svBtn();
+}
+function draft(){try{var o={};YEARS.forEach(function(y){o[y]=enc(P[y])});localStorage.setItem('aileplan',JSON.stringify(o))}catch(e){}}
+function svBtn(){var b=$('sv');b.classList.toggle('dirty',dirty);b.textContent=dirty?'Kaydet':'Kaydedildi ✓'}
 function col(t){return 'var(--'+t+')'}
 
 function stats(){
- var tr=0,iz=0,fam=0,sep=0;
- WK.forEach(function(w,k){var t=plan[k];if(t==='T')tr+=w.wd;if(t==='I')iz+=w.wd;if(t==='A'||t==='F')fam+=w.cd;if(t==='G')sep+=w.cd});
+ var I=info(Y),p=P[Y],tr=0,iz=0,fam=0,sep=0;
+ I.WK.forEach(function(w,k){var t=p[k];if(t==='T')tr+=w.wd;if(t==='I')iz+=w.wd;if(t==='A'||t==='F')fam+=w.cd;if(t==='G')sep+=w.cd});
  var ok=tr===GOAL,msg=ok?'= 26 hafta':(tr>GOAL?(tr-GOAL)+' fazla':(GOAL-tr)+' eksik');
  $('stats').innerHTML=
  '<div class="st"><b class="'+(ok?'ok':'no')+'">'+tr+'</b><span>iş günü Türkiye\'de ('+msg+')</span></div>'+
  '<div class="st"><b style="color:var(--A)">'+fam+'</b><span>gün ailece yurt dışında</span></div>'+
  '<div class="st"><b style="color:var(--G)">'+sep+'</b><span>gün ayrı (yalnız görevde)</span></div>'+
- '<div class="st"><b class="'+(iz===IZIN?'':'no')+'" style="'+(iz===IZIN?'color:var(--I)':'')+'">'+iz+'</b><span>izin günü (hak '+IZIN+(iz<IZIN?', '+(IZIN-iz)+' kaldı':'')+')</span></div>';
+ '<div class="st"><b class="'+(iz===IZIN?'':'no')+'" style="'+(iz===IZIN?'color:var(--I)':'')+'">'+iz+'</b><span>izin günü (hak '+IZIN+(iz<IZIN?', '+(IZIN-iz)+' kaldı':(iz>IZIN?', '+(iz-IZIN)+' fazla':''))+')</span></div>';
 }
-var DUR={'Yılbaşı':'Cuma','Sömestr':'25 Oca – 5 Şub','Ramazan Bayramı + ara tatil':'8–12 Mar','23 Nisan':'Cuma','Kurban Bayramı':'17–19 May',
-'Yaz tatili':'28 Haz – 10 Eyl','Cumhuriyet Bayramı':'28–29 Eki','Ara tatil (tahmini)':'15–19 Kas'};
-var GN=['Pt','Sa','Ça','Pe','Cu','Ct','Pz'];
-function wkOf(x){return Math.floor(Math.round((x-START)/864e5)/7)}
+function wkOf(x){return Math.floor(Math.round((x-info(Y).st)/864e5)/7)}
 function year(){
- var h='';
+ var I=info(Y),p=P[Y],h='';
  for(var m=0;m<12;m++){
   var f=new Date(Y,m,1),n=new Date(Y,m+1,0).getDate(),off=(f.getDay()+6)%7,c='',notes={};
   for(var j=0;j<off;j++)c+='<span></span>';
-  for(var d=1;d<=n;d++){var x=new Date(Y,m,d),k=wkOf(x),w=x.getDay(),o=okul(x),wk=w>0&&w<6&&!US[key(x)];
+  for(var d=1;d<=n;d++){var x=new Date(Y,m,d),k=wkOf(x),w=x.getDay(),o=I.okul(x),wk=w>0&&w<6&&!US[Y][key(x)];
    if(o&&w>0&&w<6)notes[o]=1;
-   c+='<button class="'+(wk?'':'off')+(o?' o':'')+(k===open?' sel':'')+'" data-k="'+k+'" style="background:'+col(plan[k])+'" aria-label="'+d+' '+AY[m]+'">'+d+'</button>'}
-  var nt=Object.keys(notes).map(function(r){return '<span>'+r+' · '+DUR[r]+'</span>'}).join('');
+   c+='<button class="'+(wk?'':'off')+(o?' o':'')+(k===open?' sel':'')+'" data-k="'+k+'" style="background:'+col(p[k])+'" aria-label="'+d+' '+AY[m]+'">'+d+'</button>'}
+  var nt=Object.keys(notes).map(function(r){return '<span>'+r+(DUR[Y][r]?' · '+DUR[Y][r]:'')+'</span>'}).join('');
   h+='<div class="mo"><h3>'+AY[m]+'</h3><div class="wd">'+GN.map(function(g){return '<span>'+g+'</span>'}).join('')+'</div><div class="mg">'+c+'</div>'+(nt?'<div class="on">'+nt+'</div>':'')+'</div>';
  }
  $('year').innerHTML=h;
+ $('note').textContent=NOTE[Y];
+ document.querySelectorAll('#years button').forEach(function(b){b.setAttribute('aria-selected',+b.dataset.y===Y)});
 }
-function render(){stats();year()}
+function render(){stats();year();svBtn()}
 function sheet(k){
- open=k;var w=WK[k];
- $('shT').textContent=rng(w)+' haftası';
- $('shS').textContent=NAME[plan[k]]+' · '+w.wd+' iş günü'+(w.ok.length?' · Okul: '+w.ok.join(', '):'')+(w.us.length?' · Şirket tatili':'');
- $('pick').innerHTML=ORDER.map(function(x){return '<button data-t="'+x+'" style="background:'+col(x)+'" aria-pressed="'+(x===plan[k])+'">'+NAME[x]+'</button>'}).join('');
+ open=k;var w=info(Y).WK[k],p=P[Y];
+ $('shT').textContent=rng(w)+' '+Y+' haftası';
+ $('shS').textContent=NAME[p[k]]+' · '+w.wd+' iş günü'+(w.ok.length?' · Okul: '+w.ok.join(', '):'')+(w.us.length?' · Şirket tatili':'');
+ $('pick').innerHTML=ORDER.map(function(x){return '<button data-t="'+x+'" style="background:'+col(x)+'" aria-pressed="'+(x===p[k])+'">'+NAME[x]+'</button>'}).join('');
  $('sheet').classList.add('show');year();
 }
 function close(){open=-1;$('sheet').classList.remove('show');year()}
+$('years').onclick=function(e){var b=e.target.closest('button');if(!b)return;Y=+b.dataset.y;open=-1;$('sheet').classList.remove('show');try{localStorage.setItem('aileYil',Y)}catch(x){}render()};
 $('year').onclick=function(e){var b=e.target.closest('.mg button');if(b)sheet(+b.dataset.k)};
 $('pick').onclick=function(e){var b=e.target.closest('button');if(!b||open<0)return;var t=b.dataset.t;
- if(plan[open]!==t){hist.push(plan.slice());plan[open]=t;save();stats()}close()};
+ if(P[Y][open]!==t){hist.push({y:Y,p:P[Y].slice()});P[Y][open]=t;dirty=true;draft();stats();svBtn()}close()};
 $('shX').onclick=close;
-$('undo').onclick=function(){if(hist.length){plan=hist.pop();save();render();toast('Geri alındı')}};
-$('reset').onclick=function(){hist.push(plan.slice());plan=def();save();render();toast('İlk plan yüklendi')};
+$('undo').onclick=function(){var h=hist.pop();if(h){P[h.y]=h.p;Y=h.y;dirty=true;draft();render();toast('Geri alındı')}};
+$('reset').onclick=function(){hist.push({y:Y,p:P[Y].slice()});P[Y]=def(Y);dirty=true;draft();render();toast(Y+' ilk plana döndü')};
+$('mine').onclick=function(){if(local){P=fill(local);dirty=false;$('banner').style.display='none';try{history.replaceState(null,'',lastHash||location.pathname)}catch(e){}render();toast('Kayıtlı planın açıldı')}};
+$('sv').onclick=function(){saveAll();toast('Kaydedildi')};
+window.addEventListener('beforeunload',function(e){if(dirty){e.preventDefault();e.returnValue=''}});
 
-function link(){return location.origin+location.pathname+'#w='+enc(plan)}
-$('wa').onclick=function(){location.href='https://wa.me/?text='+encodeURIComponent('Aile takvimimiz 2027, bakıp değiştirebilirsin: '+link())};
-$('cp').onclick=function(){var l=link();
- if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(l).then(function(){toast('Link kopyalandı')},function(){prompt('Link:',l)});else prompt('Link:',l)};
+function link(){return location.origin+location.pathname+'#y='+allEnc(P)}
+$('wa').onclick=function(){saveAll();location.href='https://wa.me/?text='+encodeURIComponent('Aile takvimimiz 2027–2029, bakıp değiştirebilirsin: '+link())};
+$('cp').onclick=function(){saveAll();var l=link();
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(l).then(function(){toast('Kaydedildi, link kopyalandı')},function(){prompt('Link:',l)});else prompt('Link:',l)};
 var tm;function toast(t){var el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(tm);tm=setTimeout(function(){el.classList.remove('on')},1800)}
 
 render();
